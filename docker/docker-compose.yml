@@ -1,0 +1,65 @@
+# ==========================================================
+# DESTA B2B MARKET - Local / production compose
+# Brings up Postgres, the NestJS backend, and the Next.js web app.
+# Usage: docker compose -f docker/docker-compose.yml up --build
+# ==========================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: desta_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-desta}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-desta_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-desta_market}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - desta_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-desta} -d ${POSTGRES_DB:-desta_market}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/backend.Dockerfile
+    container_name: desta_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-desta}:${POSTGRES_PASSWORD:-desta_secret}@postgres:5432/${POSTGRES_DB:-desta_market}?schema=public
+      BACKEND_PORT: 4000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_access_secret}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_refresh_secret}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-DESTA B2B <no-reply@desta-market.et>}
+      TELEBIRR_MODE: ${TELEBIRR_MODE:-mock}
+    ports:
+      - "4000:4000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+    container_name: desta_web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+    ports:
+      - "3000:3000"
+
+volumes:
+  desta_pgdata:

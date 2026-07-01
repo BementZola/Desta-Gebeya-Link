@@ -1,0 +1,32 @@
+{
+  "name": "desta-b2b-market",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DESTA B2B MARKET - Digital supply-chain B2B marketplace for Ethiopia",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c blue,green \"npm run dev -w apps/web\" \"npm run start:dev -w apps/backend\"",
+    "build": "npm run build -w packages/shared-types && npm run build -w apps/backend && npm run build -w apps/web",
+    "lint": "npm run lint -w apps/web && npm run lint -w apps/backend",
+    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema prisma/schema.prisma",
+    "prisma:seed": "ts-node prisma/seed.ts",
+    "db:up": "docker compose -f docker/docker-compose.yml up -d postgres",
+    "compose:up": "docker compose -f docker/docker-compose.yml up --build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "prisma": "^6.1.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
