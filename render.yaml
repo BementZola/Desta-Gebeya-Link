@@ -1,0 +1,46 @@
+# ==========================================================
+# Render Blueprint — provisions the DESTA database + backend.
+# Deploy: Render Dashboard → New → Blueprint → connect this repo.
+# The frontend is deployed separately on Vercel (see DEPLOY.md).
+# ==========================================================
+databases:
+  - name: desta-postgres
+    databaseName: desta_market
+    user: desta
+    plan: free
+
+services:
+  - type: web
+    name: desta-backend
+    runtime: docker
+    dockerfilePath: ./docker/backend.Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: desta-postgres
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+      - key: BACKEND_PORT
+        value: 4000
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      # Set FRONTEND_URL to your Vercel URL after the frontend is deployed.
+      - key: FRONTEND_URL
+        sync: false
+      # Optional: real email sending. Without it, OTPs are logged server-side.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: "DESTA B2B <no-reply@desta-market.et>"
+      - key: TELEBIRR_MODE
+        value: mock
